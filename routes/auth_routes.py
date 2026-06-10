@@ -18,6 +18,12 @@ from services.auth_service import (
     login_service
 )
 
+from fastapi import APIRouter, HTTPException
+from services.jwt_service import (
+    verify_token,
+    create_access_token
+)
+
 router = APIRouter(
     prefix="/auth",
     tags=["Authentication"]
@@ -65,6 +71,42 @@ def login(form_data: OAuth2PasswordRequestForm = Depends()):
 
     return login_service(existing_user)
 
+
+
+
+
+
+
+
+@router.post("/refresh")
+def refresh_token(token: str):
+
+    payload = verify_token(token)
+
+    if not payload:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid Refresh Token"
+        )
+
+    if payload.get("type") != "refresh":
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid Token Type"
+        )
+
+    access_token = create_access_token(
+        {
+            "user_id": payload["user_id"],
+            "email": payload["email"],
+            "role_id": payload["role_id"]
+        }
+    )
+
+    return {
+        "access_token": access_token,
+        "token_type": "bearer"
+    }
 
 
 

@@ -30,48 +30,11 @@ def update_user_service(
 ):
 
     try:
+
         cursor.execute(
             "START TRANSACTION"
         )
-        
-        admin_query = """
-        SELECT id, username
-        FROM users
-        WHERE id = %s
-        """
 
-        cursor.execute(
-            admin_query,
-            (performed_by,)
-        )
-
-        admin = cursor.fetchone()
-        
-        if not admin:
-            raise HTTPException(
-                status_code = 404,
-                detail = "performed by user not found"
-            )
-
-        target_query = """
-        SELECT id, username
-        FROM users
-        WHERE id = %s
-        """
-
-        cursor.execute(
-            target_query,
-            (user_id,)
-        )
-
-        target_user = cursor.fetchone()
-        
-        if not target_user:
-         raise HTTPException(
-        status_code=404,
-        detail="Target User Not Found"
-    )
-        
         update_query = """
         UPDATE users
         SET
@@ -97,7 +60,7 @@ def update_user_service(
             performed_by=performed_by,
             target_user_id=user_id,
             action="UPDATE_USER",
-            description=f"User {admin['username']} (User_ID: {admin['id']}) updated user {target_user['username']} (User_ID: {target_user['id']})"
+            description=f"User_ID {performed_by} updated User_ID {user_id}"
         )
 
         cursor.execute(
@@ -117,18 +80,57 @@ def update_user_service(
         return {
             "error": str(error)
         }
+    
+      
+      
+        
+    
+  
 
-def delete_user_service(user_id):
-   
-    query = '''
-    DELETE FROM users 
-    WHERE id = %s
-    '''
-    
-    cursor.execute(query,(user_id,))
-    conn.commit()
-    
-    return{
-        "message":"USer deleted successfully"
-    }
+def delete_user_service(
+    performed_by,
+    user_id
+):
+
+    try:
+
+        cursor.execute(
+            "START TRANSACTION"
+        )
+
+        query = """
+        DELETE FROM users
+        WHERE id = %s
+        """
+
+        cursor.execute(
+            query,
+            (user_id,)
+        )
+
+        create_audit_log_service(
+            performed_by=performed_by,
+            target_user_id=user_id,
+            action="DELETE_USER",
+            description=f"User_ID {performed_by} deleted User_ID {user_id}"
+        )
+
+        cursor.execute(
+            "COMMIT"
+        )
+
+        return {
+            "message": "User deleted successfully"
+        }
+
+    except Exception as error:
+
+        cursor.execute(
+            "ROLLBACK"
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail=str(error)
+        )
      

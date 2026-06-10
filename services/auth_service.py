@@ -6,7 +6,8 @@ from services.password_service import (
     hash_password
 )
 from services.jwt_service import (
-    create_access_token
+    create_access_token,
+    create_refresh_token
 )
 
 
@@ -96,13 +97,17 @@ def login_service(existing_user):
             description=f"User {existing_user['username']} logged in"
         )
         
-        access_token = create_access_token(
-            {
-                "user_id": existing_user["id"],
-                "email": existing_user["email"],
-                "role_id": existing_user["role_id"]
-            }
-        )
+        payload = {
+         "user_id": existing_user["id"],
+         "username": existing_user["username"],
+         "email": existing_user["email"],
+         "role_id": existing_user["role_id"]
+         }
+        
+        access_token = create_access_token(payload)
+        
+        refresh_token = create_refresh_token(payload)
+
 
 
         cursor.execute(
@@ -112,6 +117,7 @@ def login_service(existing_user):
         return {
             "message": "Login Successful",
             "access_token": access_token,
+            "refresh_token":refresh_token,
             "token_type": "bearer"
         }
 

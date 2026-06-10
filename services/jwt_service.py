@@ -1,26 +1,34 @@
 from jose import jwt,JWTError
 from datetime import datetime, timedelta
 
-SECRET_KEY = "1234"
-ALGORITHM = "HS256"
+from settings import (
+    SECRET_KEY,
+    ALGORITHM,
+    ACCESS_TOKEN_EXPIRE_MINUTES,
+    REFRESH_TOKEN_EXPIRE_DAYS
+)
+
 
 def create_access_token(data: dict):
 
     payload = data.copy()
 
-    expire = datetime.utcnow() + timedelta(minutes=30)
+    expire = datetime.utcnow() + timedelta(
+        minutes=ACCESS_TOKEN_EXPIRE_MINUTES
+    )
 
-    payload.update({
-        "exp": expire
-    })
+    payload.update(
+        {
+            "exp": expire,
+            "type": "access"
+        }
+    )
 
-    token = jwt.encode(
+    return jwt.encode(
         payload,
         SECRET_KEY,
         algorithm=ALGORITHM
     )
-
-    return token
 
 
 
@@ -41,3 +49,25 @@ def verify_token(token: str):
         return None
 
 
+
+
+def create_refresh_token(data: dict):
+
+    payload = data.copy()
+
+    expire = datetime.utcnow() + timedelta(
+        days=REFRESH_TOKEN_EXPIRE_DAYS
+    )
+
+    payload.update(
+        {
+            "exp": expire,
+            "type": "refresh"
+        }
+    )
+
+    return jwt.encode(
+        payload,
+        SECRET_KEY,
+        algorithm=ALGORITHM
+    )
