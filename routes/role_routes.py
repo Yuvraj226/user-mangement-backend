@@ -4,21 +4,29 @@ from schemas.role_schema import AssignRoleSchema
 
 from services.role_service import assign_role_service
 
+from services.rbac import admin_only
+
+
+
+from fastapi import Depends
+
 router = APIRouter(
     prefix="/assign-roles",
     tags=["Roles"]
 )
 
 
+
+
 @router.put("/{user_id}")
 def assign_role(
     user_id: int,
-    role: AssignRoleSchema
+    role: AssignRoleSchema,
+    current_user=Depends(admin_only)
 ):
-    performed_by = 1
-      
+
     return assign_role_service(
-        performed_by,
-        user_id,
-        role
+        performed_by=current_user["user_id"],
+        user_id=user_id,
+        role=role
     )

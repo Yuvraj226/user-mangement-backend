@@ -12,6 +12,14 @@ from services.user_service import (
     update_user_service,
     delete_user_service
 )
+
+from services.validation_service import(
+      get_user_by_id_service,
+      check_email_used_by_other_user_service
+    
+)
+  
+
 from services.auth_dependency import (
     get_current_user
 )
@@ -41,8 +49,7 @@ def get_single_user(
     return get_single_user_service(user_id)
 
 
-
-
+from fastapi import Depends, HTTPException
 
 @router.put("/{user_id}")
 def update_user(
@@ -51,18 +58,9 @@ def update_user(
     current_user=Depends(admin_only)
 ):
 
-    query = """
-    SELECT *
-    FROM users
-    WHERE id = %s
-    """
-
-    cursor.execute(
-        query,
-        (user_id,)
+    target_user = get_user_by_id_service(
+        user_id
     )
-
-    target_user = cursor.fetchone()
 
     if not target_user:
 
@@ -71,24 +69,25 @@ def update_user(
             detail="Target User Not Found"
         )
 
+    if (
+        user.username is None
+        and user.email is None
+        and user.Phone_Num is None
+    ):
+
+        raise HTTPException(
+            status_code=400,
+            detail="Please provide at least one field to update"
+        )
+
     if user.email:
 
-        email_query = """
-        SELECT *
-        FROM users
-        WHERE email = %s
-        AND id != %s
-        """
-
-        cursor.execute(
-            email_query,
-            (
+        existing_user = (
+            check_email_used_by_other_user_service(
                 user.email,
                 user_id
             )
         )
-
-        existing_user = cursor.fetchone()
 
         if existing_user:
 
@@ -97,29 +96,14 @@ def update_user(
                 detail="Email Already Exists"
             )
 
-    user.username = (
-        user.username
-        if user.username
-        else target_user["username"]
-    )
-
-    user.email = (
-        user.email
-        if user.email
-        else target_user["email"]
-    )
-
-    user.Phone_Num = (
-        user.Phone_Num
-        if user.Phone_Num
-        else target_user["Phone_Num"]
-    )
-
     return update_user_service(
         performed_by=current_user["user_id"],
         user_id=user_id,
-        user=user
+        user=user,
+        target_username=target_user["username"]
     )
+
+
 
 
 
@@ -130,27 +114,19 @@ def delete_user(
     current_user=Depends(admin_only)
 ):
 
-    query = """
-    SELECT *
-    FROM users
-    WHERE id = %s
-    """
-
-    cursor.execute(
-        query,
-        (user_id,)
+    target_user = get_user_by_id_service(
+        user_id
     )
-
-    target_user = cursor.fetchone()
 
     if not target_user:
 
         raise HTTPException(
             status_code=404,
-            detail="User Not Found"
+            detail="Target User Not Found"
         )
 
     return delete_user_service(
         performed_by=current_user["user_id"],
-        user_id=user_id
+        user_id=user_id,
+        target_username=target_user["username"]
     )

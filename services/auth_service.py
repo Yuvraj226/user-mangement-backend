@@ -1,4 +1,5 @@
 from database.connection import conn, cursor
+from fastapi import HTTPException
 from services.audit_service import (
     create_audit_log_service
 )
@@ -120,16 +121,29 @@ def login_service(existing_user):
             "refresh_token":refresh_token,
             "token_type": "bearer"
         }
-
-
+        
     except Exception as error:
-
         cursor.execute(
-            "ROLLBACK"
-        )
+        "ROLLBACK"
+    )
+        
+    print(error)
+    
+    raise HTTPException(
+        status_code=500,
+        detail="Something went wrong. Please try again later."
+    )
+     
+    
+        
 
-        return {
-            "error": str(error)
-        }
+    
+
+    
+
+    
+
+
+    
 
 

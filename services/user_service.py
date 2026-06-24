@@ -23,10 +23,13 @@ def get_single_user_service(user_id):
     return cursor.fetchone()
 
 
+
+
 def update_user_service(
     performed_by,
     user_id,
-    user
+    user,
+    target_username
 ):
 
     try:
@@ -35,32 +38,57 @@ def update_user_service(
             "START TRANSACTION"
         )
 
-        update_query = """
+        update_fields = []
+        values = []
+
+        if user.username is not None:
+
+            update_fields.append(
+                "username = %s"
+            )
+
+            values.append(
+                user.username
+            )
+
+        if user.email is not None:
+
+            update_fields.append(
+                "email = %s"
+            )
+
+            values.append(
+                user.email
+            )
+
+        if user.Phone_Num is not None:
+
+            update_fields.append(
+                "Phone_Num = %s"
+            )
+
+            values.append(
+                user.Phone_Num
+            )
+
+        query = f"""
         UPDATE users
-        SET
-            username = %s,
-            email = %s,
-            Phone_Num = %s
+        SET {', '.join(update_fields)}
         WHERE id = %s
         """
 
-        values = (
-            user.username,
-            user.email,
-            user.Phone_Num,
-            user_id
-        )
+        values.append(user_id)
 
         cursor.execute(
-            update_query,
-            values
+            query,
+            tuple(values)
         )
 
         create_audit_log_service(
             performed_by=performed_by,
             target_user_id=user_id,
             action="UPDATE_USER",
-            description=f"User_ID {performed_by} updated User_ID {user_id}"
+            description=f"User updated {target_username}"
         )
 
         cursor.execute(
@@ -71,16 +99,16 @@ def update_user_service(
             "message": "User Updated Successfully"
         }
 
-    except Exception as error:
+    except Exception:
 
         cursor.execute(
             "ROLLBACK"
         )
 
-        return {
-            "error": str(error)
-        }
-    
+        raise HTTPException(
+            status_code=500,
+            detail="Something went wrong. Please try again later."
+        )
       
       
         
@@ -89,13 +117,21 @@ def update_user_service(
 
 def delete_user_service(
     performed_by,
-    user_id
+    user_id,
+    target_username
 ):
 
     try:
 
         cursor.execute(
             "START TRANSACTION"
+        )
+
+        create_audit_log_service(
+            performed_by=performed_by,
+            target_user_id=user_id,
+            action="DELETE_USER",
+            description=f"User deleted {target_username}"
         )
 
         query = """
@@ -108,22 +144,15 @@ def delete_user_service(
             (user_id,)
         )
 
-        create_audit_log_service(
-            performed_by=performed_by,
-            target_user_id=user_id,
-            action="DELETE_USER",
-            description=f"User_ID {performed_by} deleted User_ID {user_id}"
-        )
-
         cursor.execute(
             "COMMIT"
         )
 
         return {
-            "message": "User deleted successfully"
+            "message": "User Deleted Successfully"
         }
 
-    except Exception as error:
+    except Exception:
 
         cursor.execute(
             "ROLLBACK"
@@ -131,6 +160,5 @@ def delete_user_service(
 
         raise HTTPException(
             status_code=500,
-            detail=str(error)
+            detail="Something went wrong. Please try again later."
         )
-     

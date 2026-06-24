@@ -33,38 +33,42 @@ def create_audit_log_service(
     
 
 
-def get_audit_logs_service():
+def get_audit_logs_service(
+    user_id=None,
+    action=None
+):
 
     query = """
-    SELECT * FROM audit_logs
+    SELECT *
+    FROM audit_logs
+    WHERE 1=1
+    """
+
+    values = []
+
+    if user_id:
+
+        query += """
+        AND performed_by = %s
+        """
+
+        values.append(user_id)
+
+    if action:
+
+        query += """
+        AND action = %s
+        """
+
+        values.append(action)
+
+    query += """
     ORDER BY created_at DESC
     """
 
-    cursor.execute(query)
-
-    return cursor.fetchall()
-
-
-def get_logs_by_user_service(user_id):
-
-    query = """
-    SELECT * FROM audit_logs
-    WHERE performed_by = %s
-    ORDER BY created_at DESC
-    """
-
-    cursor.execute(query, (user_id,))
-
-    return cursor.fetchall()
-
-
-def get_logs_by_action_service(action):
-
-    query = """
-    SELECT * FROM audit_logs
-    WHERE action = %s
-    """
-
-    cursor.execute(query, (action,))
+    cursor.execute(
+        query,
+        tuple(values)
+    )
 
     return cursor.fetchall()

@@ -1,13 +1,12 @@
 from fastapi import APIRouter,  HTTPException , Depends
 from database.connection import cursor 
 from services.validation_service import (
-    check_email_exists_service,
-    check_login_user_service
+    get_user_by_email_service
 )
 from services.password_service import (
     verify_password
 )
-from fastapi.security import OAuth2PasswordRequestForm
+
 from schemas.auth_schema import (
     RegisterSchema,
     LoginSchema
@@ -32,7 +31,7 @@ router = APIRouter(
 
 @router.post("/register")
 def register(user: RegisterSchema):
-    existing_user = check_email_exists_service(
+    existing_user = get_user_by_email_service(
         user.email
     )
 
@@ -47,10 +46,10 @@ def register(user: RegisterSchema):
     
 
 @router.post("/login")
-def login(form_data: OAuth2PasswordRequestForm = Depends()):
+def login(user:LoginSchema):
 
-    existing_user = check_login_user_service(
-    form_data.username
+    existing_user = get_user_by_email_service(
+    user.email
 )
     if not existing_user:
 
@@ -60,7 +59,7 @@ def login(form_data: OAuth2PasswordRequestForm = Depends()):
         )
 
     if not verify_password(
-        form_data.password,
+        user.password,
         existing_user["password"]
     ):
 
