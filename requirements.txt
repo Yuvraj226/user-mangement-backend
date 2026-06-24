@@ -53,13 +53,13 @@ pycparser==3.0
 pydantic==2.13.3
 pydantic_core==2.46.3
 Pygments==2.18.0
-pypiwin32==223
+
 python-dateutil==2.9.0.post0
 python-dotenv==1.2.2
 python-jose==3.5.0
 python-multipart==0.0.29
 pyttsx3==2.99
-pywin32==306
+
 pyzmq==26.0.3
 regex==2024.5.15
 requests==2.32.3
